@@ -350,9 +350,9 @@ void pulsar::Renderer::RenderWindow::render(float deltaTime)
         }
 
         // Rotate
-        constexpr float sensitivity = 0.75f;
-        float yaw = dx * sensitivity * deltaTime;
-        float pitch = dy * sensitivity * deltaTime;
+        constexpr float sensitivity = 0.005f;
+        float yaw = dx * sensitivity;
+        float pitch = dy * sensitivity;
 
         glm::quat yawQuat = glm::angleAxis(yaw, glm::vec3(0, 1, 0));
         glm::quat pitchQuat = glm::angleAxis(pitch, glm::vec3(1, 0, 0));
