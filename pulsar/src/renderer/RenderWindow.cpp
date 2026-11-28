@@ -6,7 +6,9 @@
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_filesystem.h"
 #include "SDL3/SDL_gpu.h"
+#include "SDL3/SDL_hints.h"
 #include "SDL3/SDL_init.h"
+#include "SDL3/SDL_render.h"
 #include "SDL3/SDL_stdinc.h"
 #include "SDL3/SDL_timer.h"
 #include "imgui.h"
@@ -67,11 +69,17 @@ pulsar::Renderer::RenderWindow::RenderWindow(const ThreadBatch& threadBatch, std
     : threadBatch(threadBatch), envIndex(envIndex), lastSnapshotTimeNS(SDL_GetTicksNS()), snapshotUpdateHz(60)
 {
     // Init
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11"); // prefer wayland on Linux
     SDL_Init(SDL_INIT_VIDEO);
 
     device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_MSL, true, nullptr);
     window = SDL_CreateWindow("pulsar", 1280, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     SDL_ClaimWindowForGPUDevice(device, window);
+
+    SDL_PropertiesID deviceProps = SDL_GetGPUDeviceProperties(device);
+    const char* deviceName = SDL_GetStringProperty(deviceProps, SDL_PROP_GPU_DEVICE_NAME_STRING, "unknown");
+    const char* driverName = SDL_GetStringProperty(deviceProps, SDL_PROP_GPU_DEVICE_DRIVER_INFO_STRING, "unknown");
+    spdlog::info("Using GPU device: {} ({})", deviceName, driverName);
 
     const auto distPath = std::filesystem::path(SDL_GetBasePath()).parent_path().parent_path();
 
