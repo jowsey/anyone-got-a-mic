@@ -11,4 +11,4 @@ before building.
 
 Should work across Windows, Linux, and Mac. Primarily tested on LLVM/Clang 23.
 
-Configure with `cmake -B build` and build with `cmake --build build/`, or use your IDE of choice.
+Configure with `cmake -B build/` and build with `cmake --build build/ --target pulsar_cli`, or use your IDE of choice.

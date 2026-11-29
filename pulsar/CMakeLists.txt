@@ -319,13 +319,22 @@ FetchContent_MakeAvailable(CLI11)
 target_link_libraries(pulsar_cli PRIVATE CLI11::CLI11)
 
 # nanobind
+if (NOT DEFINED Python_EXECUTABLE AND NOT DEFINED Python_ROOT_DIR)
+    message(STATUS "Python executable not defined, will try ${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv")
+    set(Python_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv")
+endif ()
+
 find_package(Python 3.14 COMPONENTS Interpreter Development.Module REQUIRED)
 
-execute_process(
-        COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        OUTPUT_VARIABLE nanobind_ROOT
-)
+if (NOT DEFINED nanobind_ROOT)
+    execute_process(
+            COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
+            COMMAND_ECHO STDOUT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            OUTPUT_VARIABLE nanobind_ROOT
+    )
+endif ()
+
 find_package(nanobind CONFIG REQUIRED)
 
 nanobind_add_module(pulsar_py src/py/bindings.cpp)
@@ -340,11 +349,14 @@ nanobind_add_stub(
         DEPENDS pulsar_py
 )
 
-install(TARGETS pulsar_py LIBRARY DESTINATION .)
+set_target_properties(pulsar_py pulsar_py_stub PROPERTIES EXCLUDE_FROM_ALL TRUE)
+
+install(TARGETS pulsar_py LIBRARY DESTINATION . COMPONENT python)
 install(
         FILES
         "${CMAKE_CURRENT_BINARY_DIR}/pulsar_py.pyi"
         "${CMAKE_CURRENT_BINARY_DIR}/py.typed"
         DESTINATION .
+        COMPONENT python
 )
-install(DIRECTORY "${DIST_DIR}/resources" DESTINATION .)
+install(DIRECTORY "${DIST_DIR}/resources" DESTINATION . COMPONENT python)
