@@ -13,6 +13,8 @@ if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     set(CMAKE_LINKER_TYPE LLD)
 endif ()
 
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 add_library(pulsar_core STATIC
         src/core/env/BatchedEnvironment.cpp
         src/core/env/BatchedEnvironment.h
@@ -38,7 +40,6 @@ add_library(pulsar_core STATIC
         src/core/util/Path.h
 )
 
-set_target_properties(pulsar_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(pulsar_core PUBLIC PULSAR_VERSION="${PROJECT_VERSION}")
 
 # Release build optimizations
@@ -150,16 +151,6 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(box3d)
 target_compile_definitions(box3d PUBLIC B3_MAX_WORLDS=4096)
 target_link_libraries(pulsar_core PUBLIC box3d::box3d)
-
-# CLI11
-FetchContent_Declare(
-        CLI11
-        URL "https://github.com/CLIUtils/CLI11/releases/download/v2.7.2/CLI11-2.7.2-Source.tar.gz"
-        SYSTEM
-)
-
-FetchContent_MakeAvailable(CLI11)
-target_link_libraries(pulsar_core PUBLIC CLI11::CLI11)
 
 # SDL3
 FetchContent_Declare(
@@ -314,11 +305,20 @@ add_custom_target(copy_resources ALL
 add_dependencies(pulsar_core copy_resources)
 
 # CLI
-add_executable(pulsar_cli src/main.cpp)
+add_executable(pulsar_cli EXCLUDE_FROM_ALL src/cli/main.cpp)
 target_link_libraries(pulsar_cli PRIVATE pulsar_core)
 
+# CLI11
+FetchContent_Declare(
+        CLI11
+        URL "https://github.com/CLIUtils/CLI11/releases/download/v2.7.2/CLI11-2.7.2-Source.tar.gz"
+        SYSTEM
+)
+
+FetchContent_MakeAvailable(CLI11)
+target_link_libraries(pulsar_cli PRIVATE CLI11::CLI11)
+
 # nanobind
-set(Python_EXECUTABLE "${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv/bin/python")
 find_package(Python 3.14 COMPONENTS Interpreter Development.Module REQUIRED)
 
 execute_process(
@@ -328,5 +328,23 @@ execute_process(
 )
 find_package(nanobind CONFIG REQUIRED)
 
-#nanobind_add_module(pulsar src/bindings.cpp)
-#target_link_libraries(pulsar_env PRIVATE pulsar_core)
+nanobind_add_module(pulsar_py src/py/bindings.cpp)
+target_link_libraries(pulsar_py PRIVATE pulsar_core)
+
+nanobind_add_stub(
+        pulsar_py_stub
+        MODULE pulsar_py
+        OUTPUT pulsar_py.pyi
+        MARKER_FILE py.typed
+        PYTHON_PATH $<TARGET_FILE_DIR:pulsar_py>
+        DEPENDS pulsar_py
+)
+
+install(TARGETS pulsar_py LIBRARY DESTINATION .)
+install(
+        FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/pulsar_py.pyi"
+        "${CMAKE_CURRENT_BINARY_DIR}/py.typed"
+        DESTINATION .
+)
+install(DIRECTORY "${DIST_DIR}/resources" DESTINATION .)

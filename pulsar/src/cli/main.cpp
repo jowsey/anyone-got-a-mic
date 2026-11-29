@@ -4,12 +4,13 @@
 #include <windows.h>
 #endif
 
+#include "../core/env/BatchedEnvironment.h"
+#include "../core/renderer/RenderWindow.h"
+#include "../core/util/Fmt.h"
+#include "../core/util/Path.h"
 #include "CLI/CLI.hpp"
 #include "SDL3/SDL_timer.h"
-#include "core/env/BatchedEnvironment.h"
-#include "core/renderer/RenderWindow.h"
 #include "spdlog/spdlog.h"
-#include "core/util/Fmt.h"
 
 #include <latch>
 #include <print>

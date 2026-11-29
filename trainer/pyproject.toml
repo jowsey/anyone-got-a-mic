@@ -3,7 +3,10 @@ name = "trainer"
 version = "0.1.0"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
-dependencies = ["nanobind>=3.1.0"]
+dependencies = ["pulsar-py"]
+
+[dependency-groups]
+dev = ["nanobind>=3.1", "scikit-build-core>=1.1", "cmake", "ninja"]
 
 [project.scripts]
 trainer = "trainer:main"
@@ -21,11 +24,13 @@ torch = [
     { index = "pytorch", extra = "cpu" },
     { index = "pytorch-rocm", extra = "gfx1100" },
 ]
+pulsar-py = { path = "../pulsar", editable = true }
 
 [tool.uv]
 conflicts = [[{ extra = "gfx1100" }, { extra = "cpu" }]]
 environments = ["sys_platform == 'darwin'", "sys_platform == 'linux'"]
 index-strategy = "unsafe-best-match"
+no-build-isolation-package = ["pulsar-py"]
 
 [[tool.uv.index]]
 name = "pytorch"
@@ -35,3 +40,6 @@ explicit = true
 [[tool.uv.index]]
 name = "pytorch-rocm"
 url = "https://stable.repo.amd.com/rocm/whl-next/"
+
+[tool.ty.environment]
+extra-paths = ["../pulsar/scikit-build/editable-install"]

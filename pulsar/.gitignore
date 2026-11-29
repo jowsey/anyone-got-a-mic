@@ -34,3 +34,5 @@
 
 # JetBrains
 .idea/
+
+scikit-build/

@@ -1,0 +1,17 @@
+[project]
+name = "pulsar-py"
+version = "0.1.0"
+requires-python = ">=3.14"
+
+[build-system]
+requires = ["scikit-build-core>=1.1", "nanobind>=3.1"]
+build-backend = "scikit_build_core.build"
+
+[tool.scikit-build]
+build.targets = ["pulsar_py", "pulsar_py_stub"]
+build-dir = "scikit-build/{wheel_tag}"
+build.verbose = true
+cmake.build-type = "Release"
+editable.verbose = true
+editable.rebuild = true
+editable.rebuild-dir = "scikit-build/editable-install"
