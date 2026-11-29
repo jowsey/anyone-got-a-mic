@@ -299,8 +299,8 @@ function(compile_hlsl SOURCE_FILE STAGE ENTRY_POINT OUTPUT_NAME)
     set(COMPILED_SHADERS ${COMPILED_SHADERS} PARENT_SCOPE)
 endfunction()
 
-compile_hlsl("src/core/renderer/shaders/lit.hlsl" "vertex" "VSMain" "lit_vert")
-compile_hlsl("src/core/renderer/shaders/lit.hlsl" "fragment" "PSMain" "lit_frag")
+compile_hlsl("src/core/renderer/shaders/unlit.hlsl" "vertex" "VSMain" "unlit_vert")
+compile_hlsl("src/core/renderer/shaders/unlit.hlsl" "fragment" "PSMain" "unlit_frag")
 
 add_custom_target(compile_shaders ALL DEPENDS ${COMPILED_SHADERS})
 add_dependencies(pulsar_core compile_shaders)

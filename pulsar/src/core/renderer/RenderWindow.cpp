@@ -160,8 +160,8 @@ pulsar::Renderer::RenderWindow::RenderWindow(const ThreadBatch& threadBatch, std
 #pragma endregion
 
     // Shaders + pipeline
-    SDL_GPUShader* vertShader = LoadShader(distPath / "resources/shaders/lit_vert", SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 1, 1, 0);
-    SDL_GPUShader* fragShader = LoadShader(distPath / "resources/shaders/lit_frag", SDL_GPU_SHADERSTAGE_FRAGMENT, "PSMain", 0, 0, 8);
+    SDL_GPUShader* vertShader = LoadShader(distPath / "resources/shaders/unlit_vert", SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 1, 1, 0);
+    SDL_GPUShader* fragShader = LoadShader(distPath / "resources/shaders/unlit_frag", SDL_GPU_SHADERSTAGE_FRAGMENT, "PSMain", 0, 0, 8);
 
     SDL_GPUColorTargetDescription colorDesc{.format = SDL_GetGPUSwapchainTextureFormat(device, window)};
 
