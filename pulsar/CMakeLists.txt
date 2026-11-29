@@ -9,41 +9,45 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(DIST_DIR "${CMAKE_BINARY_DIR}/dist")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${DIST_DIR}/bin")
 
-add_executable(pulsar
-        src/main.cpp
-        src/env/BatchedEnvironment.cpp
-        src/env/BatchedEnvironment.h
-        src/env/components/BoxCollider.h
-        src/env/components/Environment.h
-        src/env/components/EnvironmentId.h
-        src/env/components/MeshRenderer.h
-        src/env/components/RigidBody.h
-        src/env/components/Transform.h
-        src/env/systems/Physics.cpp
-        src/env/systems/Physics.h
-        src/env/systems/Transform.cpp
-        src/env/systems/Transform.h
-        src/renderer/MeshData.h
-        src/renderer/Primitives.h
-        src/renderer/RenderWindow.cpp
-        src/renderer/RenderWindow.h
-        src/util/Fmt.cpp
-        src/util/Fmt.h
-        src/util/FormatConversion.cpp
-        src/util/FormatConversion.h
-        src/util/Path.cpp
-        src/util/Path.h
+if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set(CMAKE_LINKER_TYPE LLD)
+endif ()
+
+add_library(pulsar_core STATIC
+        src/core/env/BatchedEnvironment.cpp
+        src/core/env/BatchedEnvironment.h
+        src/core/env/components/BoxCollider.h
+        src/core/env/components/Environment.h
+        src/core/env/components/EnvironmentId.h
+        src/core/env/components/MeshRenderer.h
+        src/core/env/components/RigidBody.h
+        src/core/env/components/Transform.h
+        src/core/env/systems/Physics.cpp
+        src/core/env/systems/Physics.h
+        src/core/env/systems/Transform.cpp
+        src/core/env/systems/Transform.h
+        src/core/renderer/MeshData.h
+        src/core/renderer/Primitives.h
+        src/core/renderer/RenderWindow.cpp
+        src/core/renderer/RenderWindow.h
+        src/core/util/Fmt.cpp
+        src/core/util/Fmt.h
+        src/core/util/FormatConversion.cpp
+        src/core/util/FormatConversion.h
+        src/core/util/Path.cpp
+        src/core/util/Path.h
 )
 
-target_compile_definitions(pulsar PRIVATE PULSAR_VERSION="${PROJECT_VERSION}")
+set_target_properties(pulsar_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_definitions(pulsar_core PUBLIC PULSAR_VERSION="${PROJECT_VERSION}")
 
 # Release build optimizations
 # avx2
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
     if (MSVC)
-        target_compile_options(pulsar PRIVATE "$<$<CONFIG:Release>:/arch:AVX2>")
+        target_compile_options(pulsar_core PUBLIC "$<$<CONFIG:Release>:/arch:AVX2>")
     else ()
-        target_compile_options(pulsar PRIVATE "$<$<CONFIG:Release>:-march=x86-64-v3>")
+        target_compile_options(pulsar_core PUBLIC "$<$<CONFIG:Release>:-march=x86-64-v3>")
     endif ()
 endif ()
 
@@ -83,18 +87,18 @@ include(CheckIPOSupported)
 check_ipo_supported(RESULT ipoSupported OUTPUT error)
 if (ipoSupported)
     message(STATUS "LTO available!")
-    set_target_properties(pulsar PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+    set_target_properties(pulsar_core PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
 else ()
     message(STATUS "LTO unavailable: ${error}")
 endif ()
 
 # Strict warnings
-set_target_properties(pulsar PROPERTIES COMPILE_WARNING_AS_ERROR ON)
+set_target_properties(pulsar_core PROPERTIES COMPILE_WARNING_AS_ERROR ON)
 
 if (MSVC)
-    target_compile_options(pulsar PRIVATE /W4)
+    target_compile_options(pulsar_core PUBLIC /W4)
 else ()
-    target_compile_options(pulsar PRIVATE -Wall -Wextra -pedantic -Wno-missing-field-initializers)
+    target_compile_options(pulsar_core PUBLIC -Wall -Wextra -pedantic -Wno-missing-field-initializers)
 endif ()
 
 include(FetchContent)
@@ -107,7 +111,7 @@ FetchContent_Declare(
 )
 
 FetchContent_MakeAvailable(spdlog)
-target_link_libraries(pulsar PRIVATE spdlog::spdlog)
+target_link_libraries(pulsar_core PUBLIC spdlog::spdlog)
 
 # glm
 FetchContent_Declare(
@@ -121,7 +125,7 @@ target_compile_definitions(glm PUBLIC
         GLM_FORCE_DEPTH_ZERO_TO_ONE
         GLM_FORCE_LEFT_HANDED
 )
-target_link_libraries(pulsar PRIVATE glm)
+target_link_libraries(pulsar_core PUBLIC glm)
 
 # flecs
 FetchContent_Declare(
@@ -134,7 +138,7 @@ set(FLECS_SHARED OFF CACHE BOOL "" FORCE)
 set(FLECS_TESTS OFF CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(flecs)
-target_link_libraries(pulsar PRIVATE flecs::flecs_static)
+target_link_libraries(pulsar_core PUBLIC flecs::flecs_static)
 
 # box3d
 FetchContent_Declare(
@@ -145,7 +149,7 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(box3d)
 target_compile_definitions(box3d PUBLIC B3_MAX_WORLDS=4096)
-target_link_libraries(pulsar PRIVATE box3d::box3d)
+target_link_libraries(pulsar_core PUBLIC box3d::box3d)
 
 # CLI11
 FetchContent_Declare(
@@ -155,7 +159,7 @@ FetchContent_Declare(
 )
 
 FetchContent_MakeAvailable(CLI11)
-target_link_libraries(pulsar PRIVATE CLI11::CLI11)
+target_link_libraries(pulsar_core PUBLIC CLI11::CLI11)
 
 # SDL3
 FetchContent_Declare(
@@ -178,7 +182,7 @@ set(SDL_NOTIFICATION OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(SDL3)
-target_link_libraries(pulsar PRIVATE SDL3::SDL3)
+target_link_libraries(pulsar_core PUBLIC SDL3::SDL3)
 
 # Dear ImGui
 FetchContent_Declare(
@@ -201,7 +205,7 @@ add_library(imgui STATIC
 
 target_include_directories(imgui SYSTEM PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(imgui PUBLIC SDL3::SDL3)
-target_link_libraries(pulsar PRIVATE imgui)
+target_link_libraries(pulsar_core PUBLIC imgui)
 
 # Assimp
 FetchContent_Declare(
@@ -237,7 +241,7 @@ target_compile_options(assimp PRIVATE
         $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:Clang>>:-include ostream>
 )
 
-target_link_libraries(pulsar PRIVATE assimp)
+target_link_libraries(pulsar_core PUBLIC assimp)
 
 # stb (v2.34)
 FetchContent_Declare(
@@ -249,7 +253,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(stb)
 add_library(stb INTERFACE)
 target_include_directories(stb INTERFACE ${stb_SOURCE_DIR})
-target_link_libraries(pulsar PRIVATE stb)
+target_link_libraries(pulsar_core PUBLIC stb)
 
 # stb_image_resize2 (v2.51)
 FetchContent_Declare(
@@ -261,7 +265,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(stb_image_resize2)
 add_library(stb_image_resize2 INTERFACE)
 target_include_directories(stb_image_resize2 INTERFACE ${stb_image_resize2_SOURCE_DIR})
-target_link_libraries(pulsar PRIVATE stb_image_resize2)
+target_link_libraries(pulsar_core PUBLIC stb_image_resize2)
 
 # Shader compilation
 # todo allow headless build
@@ -295,11 +299,11 @@ function(compile_hlsl SOURCE_FILE STAGE ENTRY_POINT OUTPUT_NAME)
     set(COMPILED_SHADERS ${COMPILED_SHADERS} PARENT_SCOPE)
 endfunction()
 
-compile_hlsl("src/renderer/shaders/lit.hlsl" "vertex" "VSMain" "lit_vert")
-compile_hlsl("src/renderer/shaders/lit.hlsl" "fragment" "PSMain" "lit_frag")
+compile_hlsl("src/core/renderer/shaders/lit.hlsl" "vertex" "VSMain" "lit_vert")
+compile_hlsl("src/core/renderer/shaders/lit.hlsl" "fragment" "PSMain" "lit_frag")
 
 add_custom_target(compile_shaders ALL DEPENDS ${COMPILED_SHADERS})
-add_dependencies(pulsar compile_shaders)
+add_dependencies(pulsar_core compile_shaders)
 
 # Copy resources
 add_custom_target(copy_resources ALL
@@ -307,15 +311,22 @@ add_custom_target(copy_resources ALL
         COMMENT "Syncing resources to build directory"
 )
 
-add_dependencies(pulsar copy_resources)
+add_dependencies(pulsar_core copy_resources)
 
-## nanobind
-#set(Python_EXECUTABLE "${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv/bin/python")
-#find_package(Python 3.10 COMPONENTS Interpreter Development.Module REQUIRED)
-#
-#execute_process(
-#        COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
-#        OUTPUT_VARIABLE nanobind_ROOT
-#        OUTPUT_STRIP_TRAILING_WHITESPACE
-#)
-#find_package(nanobind CONFIG REQUIRED)
+# CLI
+add_executable(pulsar_cli src/main.cpp)
+target_link_libraries(pulsar_cli PRIVATE pulsar_core)
+
+# nanobind
+set(Python_EXECUTABLE "${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv/bin/python")
+find_package(Python 3.14 COMPONENTS Interpreter Development.Module REQUIRED)
+
+execute_process(
+        COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        OUTPUT_VARIABLE nanobind_ROOT
+)
+find_package(nanobind CONFIG REQUIRED)
+
+#nanobind_add_module(pulsar src/bindings.cpp)
+#target_link_libraries(pulsar_env PRIVATE pulsar_core)

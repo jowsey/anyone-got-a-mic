@@ -6,16 +6,14 @@
 
 #include "CLI/CLI.hpp"
 #include "SDL3/SDL_timer.h"
-#include "env/BatchedEnvironment.h"
-#include "renderer/Primitives.h"
-#include "renderer/RenderWindow.h"
+#include "core/env/BatchedEnvironment.h"
+#include "core/renderer/RenderWindow.h"
 #include "spdlog/spdlog.h"
-#include "util/Fmt.h"
+#include "core/util/Fmt.h"
 
 #include <latch>
 #include <print>
 #include <random>
-#include <ranges>
 
 int main(const int argc, char* argv[])
 {
