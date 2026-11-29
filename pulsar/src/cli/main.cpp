@@ -61,7 +61,7 @@ int main(const int argc, char* argv[])
         const auto headless = headlessFlag->count() > 0;
 
         const float fixedDeltaTime = 1.0f / tickRateHz;
-        auto batchedEnv = pulsar::BatchedEnvironment("default", batchSize, threadCount, fixedDeltaTime);
+        auto batchedEnv = pulsar::BatchedEnvironment("default", pulsar::Utils::Path::getEnginePath() / "resources", batchSize, threadCount, fixedDeltaTime);
 
         std::unique_ptr<pulsar::Renderer::RenderWindow> window;
 
@@ -163,7 +163,7 @@ int main(const int argc, char* argv[])
                 std::fill_n(progressBar.begin(), progress, '=');
 
                 spdlog::info("Benchmarking {} threads with {} envs/thread...   [{}]", benchThreads, batchSize, progressBar);
-                auto batch = pulsar::BatchedEnvironment("benchmark", batchSize, benchThreads, fixedDeltaTime);
+                auto batch = pulsar::BatchedEnvironment("benchmark", pulsar::Utils::Path::getEnginePath() / "resources", batchSize, benchThreads, fixedDeltaTime);
 
                 std::uint64_t totalEnvTicks = 0;
                 const auto startTime = std::chrono::steady_clock::now();

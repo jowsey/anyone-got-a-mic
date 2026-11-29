@@ -31,11 +31,12 @@
 
 /// Create a new batched environment
 /// @param batchName Descriptive name for this batch
+/// @param resourcePath Absolute path to the resource directory
 /// @param batchSize Number of environments to simulate per thread
 /// @param numThreads Number of parallel threads to use
 /// @param fixedDeltaTime Fixed tick time-step
-pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, const std::size_t batchSize, const std::uint32_t numThreads, const float fixedDeltaTime)
-    : name(batchName), jobsAvailableBarrier(numThreads + 1), workDoneBarrier(numThreads + 1)
+pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, const std::filesystem::path& resourcePath, const std::size_t batchSize, const std::uint32_t numThreads, const float fixedDeltaTime)
+    : name(batchName), resourcePath(resourcePath), jobsAvailableBarrier(numThreads + 1), workDoneBarrier(numThreads + 1)
 {
     spdlog::info("Launching batch '{}' with {} environments across {} thread(s)", batchName, batchSize * numThreads, numThreads);
     assert(batchSize * numThreads <= B3_MAX_WORLDS && "Batch size exceeds max Box3D worlds. Increase B3_MAX_WORLDS in CMakeLists.txt.");
@@ -92,7 +93,7 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
             spdlog::debug("[Worker {}] Worker starting...", threadI + 1);
 
             // todo ideally deduplicate this across threads
-            const auto dust2Prefab = buildPrefabFromAsset(Utils::Path::getEnginePath() / "resources/models/maps/Dust2/Dust2.obj", threadBatch.sharedWorld);
+            const auto dust2Prefab = buildPrefabFromAsset(resourcePath / "models/maps/Dust2/Dust2.obj", threadBatch.sharedWorld);
             dust2Prefab->set<Components::Transform>({.localRotation = glm::quat_cast(glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(1, 0, 0)))}); // -Z up -> +Y up
 
             // Recursively generate map colliders, todo profile
@@ -250,14 +251,14 @@ void pulsar::BatchedEnvironment::stepAll()
     workDoneBarrier.arrive_and_wait();
 }
 
-const pulsar::ThreadBatch& pulsar::BatchedEnvironment::getThreadBatch(const std::size_t index) const
-{
-    return threadBatches.at(index);
-}
-
 const std::vector<pulsar::ThreadBatch>& pulsar::BatchedEnvironment::getThreadBatches() const
 {
     return threadBatches;
+}
+
+const pulsar::ThreadBatch& pulsar::BatchedEnvironment::getThreadBatch(const std::size_t index) const
+{
+    return threadBatches.at(index);
 }
 
 flecs::entity pulsar::BatchedEnvironment::createWorldObject(const std::string& name, const flecs::entity& parent)

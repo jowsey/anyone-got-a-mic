@@ -35,6 +35,8 @@ namespace pulsar
         std::string name;
         std::vector<ThreadBatch> threadBatches;
 
+        std::filesystem::path resourcePath;
+
         std::barrier<> jobsAvailableBarrier;
         std::barrier<> workDoneBarrier;
 
@@ -45,7 +47,7 @@ namespace pulsar
         inline static std::mutex textureCacheMutex{};
 
       public:
-        explicit BatchedEnvironment(const std::string& batchName, std::size_t batchSize, std::uint32_t numThreads, float fixedDeltaTime);
+        explicit BatchedEnvironment(const std::string& batchName, const std::filesystem::path& resourcePath, std::size_t batchSize, std::uint32_t numThreads, float fixedDeltaTime);
         ~BatchedEnvironment();
 
         void stepAll();

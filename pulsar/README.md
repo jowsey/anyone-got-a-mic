@@ -3,3 +3,12 @@
     <br/>
     <h3>a high-performance reinforcement learning environment engine</h3>
 </div>
+
+# Development
+
+Requires `SDL_shadercross`. Download at https://github.com/libsdl-org/SDL_shadercross/actions. Either add to PATH or set CMAKE_PROGRAM_PATH
+before building.
+
+Should work across Windows, Linux, and Mac. Primarily tested on LLVM/Clang 23.
+
+Configure with `cmake -B build` and build with `cmake --build build/`, or use your IDE of choice.
