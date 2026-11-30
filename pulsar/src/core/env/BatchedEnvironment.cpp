@@ -2,7 +2,6 @@
 
 #include "../renderer/Primitives.h"
 #include "../util/FormatConversion.h"
-#include "../util/Path.h"
 #include "assimp/Importer.hpp"
 #include "assimp/postprocess.h"
 #include "assimp/scene.h"
@@ -36,7 +35,7 @@
 /// @param numThreads Number of parallel threads to use
 /// @param fixedDeltaTime Fixed tick time-step
 pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, const std::filesystem::path& resourcePath, const std::size_t batchSize, const std::uint32_t numThreads, const float fixedDeltaTime)
-    : name(batchName), resourcePath(resourcePath), jobsAvailableBarrier(numThreads + 1), workDoneBarrier(numThreads + 1)
+    : name(batchName), numBatches(numThreads), batchSize(batchSize), resourcePath(resourcePath), jobsAvailableBarrier(numThreads + 1), workDoneBarrier(numThreads + 1)
 {
     spdlog::info("Launching batch '{}' with {} environments across {} thread(s)", batchName, batchSize * numThreads, numThreads);
     assert(batchSize * numThreads <= B3_MAX_WORLDS && "Batch size exceeds max Box3D worlds. Increase B3_MAX_WORLDS in CMakeLists.txt.");
@@ -52,6 +51,9 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
     // constexpr std::pair team2SpawnBounds = {glm::vec3{5.0f, -1.0f, 55.0f}, glm::vec3{11.0f, -1.0f, 60.0f}};
 
     // Launch worker pool
+    const std::uint32_t agentsPerEnv = TeamSize * 2;
+
+    agentObservations.resize(batchSize * numThreads * agentsPerEnv);
     threadBatches.reserve(numThreads);
     std::latch threadsReady(numThreads);
 
@@ -64,7 +66,7 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
         auto& threadBatch = threadBatches.emplace_back();
         threadBatch.envRoots.reserve(batchSize);
         threadBatch.b3WorldIds.reserve(batchSize);
-        threadBatch.agentObservations.resize(batchSize);
+        threadBatch.agentObservations = std::span(agentObservations).subspan(threadI * batchSize * agentsPerEnv, batchSize * agentsPerEnv);
 
         for (std::size_t envI = 0; envI < batchSize; ++envI)
         {
@@ -259,6 +261,26 @@ const std::vector<pulsar::ThreadBatch>& pulsar::BatchedEnvironment::getThreadBat
 const pulsar::ThreadBatch& pulsar::BatchedEnvironment::getThreadBatch(const std::size_t index) const
 {
     return threadBatches.at(index);
+}
+
+std::size_t pulsar::BatchedEnvironment::getNumBatches() const
+{
+    return numBatches;
+}
+
+std::size_t pulsar::BatchedEnvironment::getBatchSize() const
+{
+    return batchSize;
+}
+
+std::size_t pulsar::BatchedEnvironment::getAgentsPerEnv() const
+{
+    return TeamSize * 2;
+}
+
+std::span<pulsar::AgentObservation> pulsar::BatchedEnvironment::getObservationsSpan() noexcept
+{
+    return std::span(agentObservations);
 }
 
 flecs::entity pulsar::BatchedEnvironment::createWorldObject(const std::string& name, const flecs::entity& parent)

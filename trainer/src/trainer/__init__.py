@@ -5,9 +5,10 @@ import pulsar_py
 
 
 def main() -> None:
-    print("Hello from trainer!")
     resourcePath = Path(str(files("pulsar_py") / "resources"))
     env = pulsar_py.BatchedEnvironment("ExampleBatch", resourcePath, 64, 14, 1 / 64)
+
+    # observations = env.observations
 
     while True:
         env.stepAll()

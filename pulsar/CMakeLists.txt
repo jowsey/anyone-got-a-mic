@@ -318,44 +318,28 @@ FetchContent_MakeAvailable(CLI11)
 target_link_libraries(pulsar_cli PRIVATE CLI11::CLI11)
 
 # nanobind
-if (NOT DEFINED Python_EXECUTABLE AND NOT DEFINED Python_ROOT_DIR)
-    message(STATUS "Python executable not defined, will try ${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv")
-    set(Python_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv")
-endif ()
+if (SKBUILD)
+    find_package(Python 3.14 COMPONENTS Interpreter Development.Module REQUIRED)
+    find_package(nanobind CONFIG REQUIRED)
 
-find_package(Python 3.14 COMPONENTS Interpreter Development.Module REQUIRED)
+    nanobind_add_module(pulsar_py src/py/bindings.cpp)
+    target_link_libraries(pulsar_py PRIVATE pulsar_core)
 
-if (NOT DEFINED nanobind_ROOT)
-    execute_process(
-            COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
-            COMMAND_ECHO STDOUT
-            OUTPUT_STRIP_TRAILING_WHITESPACE
-            OUTPUT_VARIABLE nanobind_ROOT
+    nanobind_add_stub(
+            pulsar_py_stub
+            MODULE pulsar_py
+            OUTPUT pulsar_py.pyi
+            MARKER_FILE py.typed
+            PYTHON_PATH $<TARGET_FILE_DIR:pulsar_py>
+            DEPENDS pulsar_py
     )
+
+    install(TARGETS pulsar_py LIBRARY DESTINATION .)
+    install(
+            FILES
+            "${CMAKE_CURRENT_BINARY_DIR}/pulsar_py.pyi"
+            "${CMAKE_CURRENT_BINARY_DIR}/py.typed"
+            DESTINATION .
+    )
+    install(DIRECTORY "${DIST_DIR}/resources" DESTINATION .)
 endif ()
-
-find_package(nanobind CONFIG REQUIRED)
-
-nanobind_add_module(pulsar_py src/py/bindings.cpp)
-target_link_libraries(pulsar_py PRIVATE pulsar_core)
-
-nanobind_add_stub(
-        pulsar_py_stub
-        MODULE pulsar_py
-        OUTPUT pulsar_py.pyi
-        MARKER_FILE py.typed
-        PYTHON_PATH $<TARGET_FILE_DIR:pulsar_py>
-        DEPENDS pulsar_py
-)
-
-set_target_properties(pulsar_py pulsar_py_stub PROPERTIES EXCLUDE_FROM_ALL TRUE)
-
-install(TARGETS pulsar_py LIBRARY DESTINATION . COMPONENT python)
-install(
-        FILES
-        "${CMAKE_CURRENT_BINARY_DIR}/pulsar_py.pyi"
-        "${CMAKE_CURRENT_BINARY_DIR}/py.typed"
-        DESTINATION .
-        COMPONENT python
-)
-install(DIRECTORY "${DIST_DIR}/resources" DESTINATION . COMPONENT python)

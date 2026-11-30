@@ -17,7 +17,7 @@ namespace pulsar
 {
     struct AgentObservation
     {
-        float placeholder;
+        glm::vec3 position;
     };
 
     struct ThreadBatch
@@ -25,7 +25,7 @@ namespace pulsar
         flecs::world sharedWorld;
         std::vector<flecs::entity> envRoots;
         std::vector<b3WorldId> b3WorldIds;
-        std::vector<std::vector<AgentObservation>> agentObservations;
+        std::span<AgentObservation> agentObservations;
 
         std::jthread worker;
     };
@@ -33,7 +33,11 @@ namespace pulsar
     class BatchedEnvironment
     {
         std::string name;
+        std::vector<AgentObservation> agentObservations;
         std::vector<ThreadBatch> threadBatches;
+
+        std::size_t numBatches;
+        std::size_t batchSize;
 
         std::filesystem::path resourcePath;
 
@@ -46,6 +50,8 @@ namespace pulsar
         inline static std::mutex meshCacheMutex{};
         inline static std::mutex textureCacheMutex{};
 
+        static constexpr std::uint32_t TeamSize = 5;
+
       public:
         explicit BatchedEnvironment(const std::string& batchName, const std::filesystem::path& resourcePath, std::size_t batchSize, std::uint32_t numThreads, float fixedDeltaTime);
         ~BatchedEnvironment();
@@ -55,11 +61,19 @@ namespace pulsar
         [[nodiscard]] const std::vector<ThreadBatch>& getThreadBatches() const;
         [[nodiscard]] const ThreadBatch& getThreadBatch(std::size_t index) const;
 
+        [[nodiscard]] std::size_t getNumBatches() const;
+        [[nodiscard]] std::size_t getBatchSize() const;
+        [[nodiscard]] std::size_t getAgentsPerEnv() const;
+
+        [[nodiscard]] std::span<AgentObservation> getObservationsSpan() noexcept;
+
         static flecs::entity createWorldObject(const std::string& name, const flecs::entity& parent);
         static flecs::entity createEnvObject(const std::string& name, const flecs::entity& parent);
         static std::optional<flecs::entity> buildPrefabFromAsset(const std::filesystem::path& path, const flecs::world& world);
 
         static const Renderer::TextureData* getCachedTexture(std::size_t hash);
         static const Renderer::MeshData* getCachedMesh(std::size_t hash);
+
+
     };
 }

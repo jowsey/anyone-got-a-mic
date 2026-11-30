@@ -12,7 +12,4 @@ build.targets = ["pulsar_py", "pulsar_py_stub"]
 build-dir = "scikit-build/{wheel_tag}"
 build.verbose = true
 cmake.build-type = "Release"
-editable.verbose = true
-editable.rebuild = true
 editable.rebuild-dir = "scikit-build/editable-install"
-install.components = ["python"]

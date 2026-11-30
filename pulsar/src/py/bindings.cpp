@@ -1,5 +1,6 @@
 #include "../core/env/BatchedEnvironment.h"
 #include "nanobind/nanobind.h"
+#include "nanobind/ndarray.h"
 #include "nanobind/stl/filesystem.h"
 #include "nanobind/stl/string.h"
 
@@ -18,6 +19,22 @@ NB_MODULE(pulsar_py, m)
             nb::arg("numThreads"),
             nb::arg("fixedDeltaTime")
         )
-        // .def_ro()
-        .def("stepAll", &pulsar::BatchedEnvironment::stepAll, nb::call_guard<nb::gil_scoped_release>());
+        .def("stepAll", &pulsar::BatchedEnvironment::stepAll, nb::call_guard<nb::gil_scoped_release>())
+        .def_prop_ro("observations", [](pulsar::BatchedEnvironment& self) {
+            constexpr std::size_t observationDimensions = sizeof(pulsar::AgentObservation) / sizeof(float);
+
+            const std::size_t shape[4] = {
+                self.getNumBatches(),
+                self.getBatchSize(),
+                self.getAgentsPerEnv(),
+                observationDimensions
+            };
+
+            return nb::ndarray<nb::pytorch, float, nb::ndim<4>, nb::c_contig, nb::device::cpu>(
+                self.getObservationsSpan().data(),
+                4,
+                shape,
+                nb::handle()
+            );
+        }, nb::keep_alive<0, 1>());
 }
