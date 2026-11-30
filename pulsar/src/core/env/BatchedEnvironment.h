@@ -17,7 +17,8 @@ namespace pulsar
 {
     struct AgentObservation
     {
-        glm::vec3 position;
+        std::array<float, 3> position;
+        std::array<float, 3> forward;
     };
 
     struct ThreadBatch
@@ -63,7 +64,7 @@ namespace pulsar
 
         [[nodiscard]] std::size_t getNumBatches() const;
         [[nodiscard]] std::size_t getBatchSize() const;
-        [[nodiscard]] std::size_t getAgentsPerEnv() const;
+        [[nodiscard]] static std::size_t getAgentsPerEnv();
 
         [[nodiscard]] std::span<AgentObservation> getObservationsSpan() noexcept;
 
@@ -73,7 +74,5 @@ namespace pulsar
 
         static const Renderer::TextureData* getCachedTexture(std::size_t hash);
         static const Renderer::MeshData* getCachedMesh(std::size_t hash);
-
-
     };
 }

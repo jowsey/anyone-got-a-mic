@@ -7,6 +7,7 @@
 #include "assimp/scene.h"
 #include "box3d/box3d.h"
 #include "box3d/types.h"
+#include "components/AgentId.h"
 #include "components/BoxCollider.h"
 #include "components/Environment.h"
 #include "components/EnvironmentId.h"
@@ -16,6 +17,7 @@
 #include "components/Transform.h"
 #include "flecs.h"
 #include "spdlog/spdlog.h"
+#include "systems/Observations.h"
 #include "systems/Physics.h"
 #include "systems/Transform.h"
 
@@ -47,8 +49,10 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
     }
 
     // Data
-    constexpr std::pair team1SpawnBounds = {glm::vec3{-20.0f, 5.0f, -21.0f}, glm::vec3{-15.0f, 5.0f, -18.0f}};
-    // constexpr std::pair team2SpawnBounds = {glm::vec3{5.0f, -1.0f, 55.0f}, glm::vec3{11.0f, -1.0f, 60.0f}};
+    constexpr std::array teamSpawnBounds{
+        std::pair{glm::vec3{-20.0f, 5.0f, -21.0f}, glm::vec3{-15.0f, 5.0f, -18.0f}},
+        std::pair{glm::vec3{5.0f, -1.0f, 55.0f}, glm::vec3{11.0f, -1.0f, 60.0f}}
+    };
 
     // Launch worker pool
     agentObservations.resize(batchSize * numThreads * getAgentsPerEnv());
@@ -87,6 +91,8 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
         Systems::Transform::Register(threadBatch.sharedWorld);
         // Physics system
         Systems::Physics::Register(threadBatch.sharedWorld, threadBatch.b3WorldIds, fixedDeltaTime);
+        // Observations system
+        Systems::Observations::Register(threadBatch.sharedWorld, threadBatch.agentObservations);
 
         // Start worker
         threadBatch.worker = std::jthread([&, threadI, fixedDeltaTime](const std::stop_token& stopToken) mutable {
@@ -173,26 +179,30 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
 
                 recursiveBuildMapForEnv(map);
 
-                // Create falling blocks
-                for (std::size_t i = 0; i < 10; ++i)
+                // Create agents
+                for (std::size_t team = 0; team < 2; ++team)
                 {
-                    std::mt19937 rng{std::random_device{}()};
-                    std::uniform_real_distribution xDist(team1SpawnBounds.first.x, team1SpawnBounds.second.x);
-                    std::uniform_real_distribution zDist(team1SpawnBounds.first.z, team1SpawnBounds.second.z);
+                    for (std::size_t i = 0; i < TeamSize; ++i)
+                    {
+                        std::mt19937 rng{std::random_device{}()};
+                        std::uniform_real_distribution xDist(teamSpawnBounds[team].first.x, teamSpawnBounds[team].second.x);
+                        std::uniform_real_distribution zDist(teamSpawnBounds[team].first.z, teamSpawnBounds[team].second.z);
 
-                    b3BodyDef blockBodyDef = b3DefaultBodyDef();
-                    blockBodyDef.type = b3_dynamicBody;
+                        b3BodyDef blockBodyDef = b3DefaultBodyDef();
+                        blockBodyDef.type = b3_dynamicBody;
 
-                    auto block = createEnvObject("Block" + std::to_string(envI) + "_" + std::to_string(i + 1), root);
-                    blockBodyDef.userData = reinterpret_cast<void*>(block.id());
+                        auto block = createEnvObject("Block " + std::to_string(envI) + "-t" + std::to_string(team) + "-" + std::to_string(i + 1), root);
+                        blockBodyDef.userData = reinterpret_cast<void*>(block.id());
 
-                    b3BodyId blockBodyId = b3CreateBody(b3WorldId, &blockBodyDef);
+                        const b3BodyId blockBodyId = b3CreateBody(b3WorldId, &blockBodyDef);
 
-                    (void)block
-                        .set<Components::Transform>({.localPosition = glm::vec3{xDist(rng), team1SpawnBounds.first.y, zDist(rng)}})
-                        .set<Components::RigidBody>({.worldId = b3WorldId, .bodyId = blockBodyId})
-                        .set<Components::BoxCollider>({.extents = glm::vec3{0.5f}})
-                        .set<Components::MeshRenderer>({.mesh = std::hash<std::string>{}("primitive::cube")});
+                        (void)block
+                            .set<Components::AgentId>({.agentId = static_cast<std::uint32_t>(team * TeamSize + i)})
+                            .set<Components::Transform>({.localPosition = glm::vec3{xDist(rng), teamSpawnBounds[team].first.y, zDist(rng)}})
+                            .set<Components::RigidBody>({.worldId = b3WorldId, .bodyId = blockBodyId})
+                            .set<Components::BoxCollider>({.extents = glm::vec3{0.5f}})
+                            .set<Components::MeshRenderer>({.mesh = std::hash<std::string>{}("primitive::cube")});
+                    }
                 }
             }
 
@@ -271,14 +281,14 @@ std::size_t pulsar::BatchedEnvironment::getBatchSize() const
     return batchSize;
 }
 
-std::size_t pulsar::BatchedEnvironment::getAgentsPerEnv() const
+std::size_t pulsar::BatchedEnvironment::getAgentsPerEnv()
 {
     return TeamSize * 2;
 }
 
 std::span<pulsar::AgentObservation> pulsar::BatchedEnvironment::getObservationsSpan() noexcept
 {
-    return std::span(agentObservations);
+    return {agentObservations};
 }
 
 flecs::entity pulsar::BatchedEnvironment::createWorldObject(const std::string& name, const flecs::entity& parent)

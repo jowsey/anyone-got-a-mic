@@ -22,19 +22,16 @@ NB_MODULE(pulsar_py, m)
         .def("stepAll", &pulsar::BatchedEnvironment::stepAll, nb::call_guard<nb::gil_scoped_release>())
         .def_prop_ro("observations", [](pulsar::BatchedEnvironment& self) {
             constexpr std::size_t observationDimensions = sizeof(pulsar::AgentObservation) / sizeof(float);
+            const std::size_t totalAgents = self.getNumBatches() * self.getBatchSize() * self.getAgentsPerEnv();
 
-            const std::size_t shape[4] = {
-                self.getNumBatches(),
-                self.getBatchSize(),
-                self.getAgentsPerEnv(),
-                observationDimensions
-            };
+            const std::array<std::size_t, 2> shape = {totalAgents, observationDimensions};
 
-            return nb::ndarray<nb::pytorch, float, nb::ndim<4>, nb::c_contig, nb::device::cpu>(
+            return nb::ndarray<nb::pytorch, float, nb::ndim<shape.size()>, nb::c_contig, nb::device::cpu>(
                 self.getObservationsSpan().data(),
-                4,
-                shape,
+                shape.size(),
+                shape.data(),
                 nb::handle()
             );
-        }, nb::keep_alive<0, 1>());
+        },
+                     nb::keep_alive<0, 1>());
 }

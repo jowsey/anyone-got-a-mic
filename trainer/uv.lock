@@ -631,6 +631,7 @@ name = "trainer"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "pulsar-py" },
 ]
 
@@ -653,6 +654,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "numpy", specifier = ">=2.5.5" },
     { name = "pulsar-py", editable = "../pulsar" },
     { name = "torch", marker = "extra == 'cpu'", specifier = "==2.15.0", index = "https://download.pytorch.org/whl", conflict = { package = "trainer", extra = "cpu" } },
     { name = "torch", extras = ["device-gfx1100"], marker = "sys_platform == 'linux' and extra == 'gfx1100'", specifier = "==2.15.0+rocm10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/", conflict = { package = "trainer", extra = "gfx1100" } },

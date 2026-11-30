@@ -38,6 +38,9 @@ add_library(pulsar_core STATIC
         src/core/util/FormatConversion.h
         src/core/util/Path.cpp
         src/core/util/Path.h
+        src/core/env/systems/Observations.cpp
+        src/core/env/systems/Observations.h
+        src/core/env/components/AgentId.h
 )
 
 target_compile_definitions(pulsar_core PUBLIC PULSAR_VERSION="${PROJECT_VERSION}")
