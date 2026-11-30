@@ -123,7 +123,7 @@ int main(const int argc, char* argv[])
     const auto benchmarkMaxBatchSizeOpt = benchmarkCmd->add_option("--max-batch", "maximum batch size (envs/thread)")->default_val(128);
     const auto benchmarkBatchSizeStepOpt = benchmarkCmd->add_option("--batch-step", "batch size step (envs/thread)")->default_val(32);
     const auto benchmarkThreadStepOpt = benchmarkCmd->add_option("--step", "thread step size (threads)")->default_val(std::min(2u, hardwareThreads));
-    const auto benchmarkTickRateOpt = benchmarkCmd->add_option("--tick-rate", "simulation tick rate (Hz)")->default_val(64);
+    const auto benchmarkTickRateOpt = benchmarkCmd->add_option("--tick-rate", "simulation tick rate (Hz)")->default_val(16);
     const auto benchmarkDurationOpt = benchmarkCmd->add_option("-d,--duration", "individual benchmark duration (seconds)")->default_val(5);
 
     benchmarkCmd->callback([&] {

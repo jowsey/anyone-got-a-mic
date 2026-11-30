@@ -6,7 +6,7 @@ import pulsar_py
 
 def main() -> None:
     resourcePath = Path(str(files("pulsar_py") / "resources"))
-    env = pulsar_py.BatchedEnvironment("ExampleBatch", resourcePath, 64, 14, 1 / 64)
+    env = pulsar_py.BatchedEnvironment("ExampleBatch", resourcePath, 64, 14, 1 / 16)
 
     # observations = env.observations
 
