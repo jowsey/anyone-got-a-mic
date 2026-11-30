@@ -51,9 +51,7 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
     // constexpr std::pair team2SpawnBounds = {glm::vec3{5.0f, -1.0f, 55.0f}, glm::vec3{11.0f, -1.0f, 60.0f}};
 
     // Launch worker pool
-    const std::uint32_t agentsPerEnv = TeamSize * 2;
-
-    agentObservations.resize(batchSize * numThreads * agentsPerEnv);
+    agentObservations.resize(batchSize * numThreads * getAgentsPerEnv());
     threadBatches.reserve(numThreads);
     std::latch threadsReady(numThreads);
 
@@ -66,7 +64,7 @@ pulsar::BatchedEnvironment::BatchedEnvironment(const std::string& batchName, con
         auto& threadBatch = threadBatches.emplace_back();
         threadBatch.envRoots.reserve(batchSize);
         threadBatch.b3WorldIds.reserve(batchSize);
-        threadBatch.agentObservations = std::span(agentObservations).subspan(threadI * batchSize * agentsPerEnv, batchSize * agentsPerEnv);
+        threadBatch.agentObservations = std::span(agentObservations).subspan(threadI * batchSize * getAgentsPerEnv(), batchSize * getAgentsPerEnv());
 
         for (std::size_t envI = 0; envI < batchSize; ++envI)
         {
