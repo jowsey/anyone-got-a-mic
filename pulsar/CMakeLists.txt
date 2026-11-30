@@ -178,7 +178,7 @@ target_link_libraries(pulsar_core PUBLIC SDL3::SDL3)
 # Dear ImGui
 FetchContent_Declare(
         imgui
-        URL "https://github.com/ocornut/imgui/archive/refs/tags/v1.93.0-docking.tar.gz"
+        URL "https://github.com/ocornut/imgui/archive/refs/tags/v1.93.1-docking.tar.gz"
         SYSTEM
 )
 
