@@ -318,28 +318,43 @@ FetchContent_MakeAvailable(CLI11)
 target_link_libraries(pulsar_cli PRIVATE CLI11::CLI11)
 
 # nanobind
-if (SKBUILD)
-    find_package(Python 3.14 COMPONENTS Interpreter Development.Module REQUIRED)
-    find_package(nanobind CONFIG REQUIRED)
+if (NOT DEFINED Python_EXECUTABLE AND NOT DEFINED Python_ROOT_DIR)
 
-    nanobind_add_module(pulsar_py src/py/bindings.cpp)
-    target_link_libraries(pulsar_py PRIVATE pulsar_core)
-
-    nanobind_add_stub(
-            pulsar_py_stub
-            MODULE pulsar_py
-            OUTPUT pulsar_py.pyi
-            MARKER_FILE py.typed
-            PYTHON_PATH $<TARGET_FILE_DIR:pulsar_py>
-            DEPENDS pulsar_py
-    )
-
-    install(TARGETS pulsar_py LIBRARY DESTINATION .)
-    install(
-            FILES
-            "${CMAKE_CURRENT_BINARY_DIR}/pulsar_py.pyi"
-            "${CMAKE_CURRENT_BINARY_DIR}/py.typed"
-            DESTINATION .
-    )
-    install(DIRECTORY "${DIST_DIR}/resources" DESTINATION .)
+    # todo maybe create/sync uv beforehand
+    set(Python_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../trainer/.venv")
+    message(STATUS "Python not passed, will pull from local venv at ${Python_ROOT_DIR}")
 endif ()
+
+find_package(Python 3.14 COMPONENTS Interpreter Development.Module REQUIRED)
+
+if (NOT DEFINED nanobind_ROOT)
+    execute_process(
+            COMMAND "${Python_EXECUTABLE}" -m nanobind --cmake_dir
+            COMMAND_ECHO STDOUT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            OUTPUT_VARIABLE nanobind_ROOT
+    )
+endif ()
+
+find_package(nanobind CONFIG REQUIRED)
+
+nanobind_add_module(pulsar_py src/py/bindings.cpp)
+target_link_libraries(pulsar_py PRIVATE pulsar_core)
+
+nanobind_add_stub(
+        pulsar_py_stub
+        MODULE pulsar_py
+        OUTPUT pulsar_py.pyi
+        MARKER_FILE py.typed
+        PYTHON_PATH $<TARGET_FILE_DIR:pulsar_py>
+        DEPENDS pulsar_py
+)
+
+install(TARGETS pulsar_py LIBRARY DESTINATION .)
+install(
+        FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/pulsar_py.pyi"
+        "${CMAKE_CURRENT_BINARY_DIR}/py.typed"
+        DESTINATION .
+)
+install(DIRECTORY "${DIST_DIR}/resources" DESTINATION .)
