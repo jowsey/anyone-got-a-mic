@@ -48,4 +48,4 @@ url = "https://stable.repo.amd.com/rocm/whl-next/"
 extra-paths = ["../pulsar/scikit-build/editable-install"]
 
 [tool.ruff]
-line-length = 120
+line-length = 140

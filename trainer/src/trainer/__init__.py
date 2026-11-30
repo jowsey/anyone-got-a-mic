@@ -1,3 +1,4 @@
+import datetime
 from importlib.resources import files
 from pathlib import Path
 
@@ -15,9 +16,17 @@ def main() -> None:
     env = pulsar_py.BatchedEnvironment("ExampleBatch", resourcePath, 64, 14, 1 / 16)
 
     observations = env.observations
-
     print(f"Observations shape: {observations.shape}")
 
-    while True:
+    numEnvs = env.batchSize() * env.numBatches()
+
+    durationSecs = 5
+    totalEnvTicks = 0
+    startTime = datetime.datetime.now()
+
+    while (datetime.datetime.now() - startTime).total_seconds() < durationSecs:
         env.stepAll()
-        print(f"First observation: {observations[0]}")
+        totalEnvTicks += numEnvs
+
+    averageTickRate = totalEnvTicks / durationSecs
+    print(f"Stepped {totalEnvTicks} times in {durationSecs} seconds, {averageTickRate} steps/sec ({averageTickRate * (1 / 16)}x realtime)")
