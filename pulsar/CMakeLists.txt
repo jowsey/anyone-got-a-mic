@@ -147,7 +147,7 @@ target_link_libraries(pulsar_core PUBLIC flecs::flecs_static)
 # box3d
 FetchContent_Declare(
         box3d
-        URL "https://github.com/erincatto/box3d/archive/905a3b5cf4597143f0152bf4e33e5b3ffd9ad5c3.tar.gz"
+        URL "https://github.com/erincatto/box3d/archive/c49bcc63b0a4adabab43042cdcafd6cf9d5cedf3.tar.gz"
         SYSTEM
 )
 
